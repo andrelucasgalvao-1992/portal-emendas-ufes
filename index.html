@@ -322,6 +322,9 @@ body.app-ready .kpi.meter-animate .value-arc{animation:ufesGaugeFill 1.4s cubic-
 @media(prefers-reduced-motion:reduce){body.app-ready .chart.chart-animate .bar,body.app-ready .kpi.meter-animate .value-arc{animation:none!important;transform:none!important}}
 @media print{.welcome-overlay{display:none!important}#siteShell[inert]{opacity:1}}
 
+
+/* Esclarecimento RP6: o montante pré-2021 só se aplica ao período completo (2021-2025). */
+#execGauges .exec-rap-pre-recorte-note{max-width:100%;white-space:normal;overflow-wrap:break-word;line-height:1.4;font-size:.73rem;padding:7px 11px;border-radius:10px;text-align:center;vertical-align:top}
 </style>
 </head>
 <body>
@@ -360,7 +363,7 @@ body.app-ready .kpi.meter-animate .value-arc{animation:ufesGaugeFill 1.4s cubic-
 
 <section class="page" id="consulta" aria-labelledby="titulo-consulta">
  <div class="hero"><div><div class="section-label">Consulta interativa · Base histórica 2021–2025</div><h2 id="titulo-consulta">Consulta às emendas</h2><p>Explore os indicadores orçamentários e financeiros por modalidade e exercício, consulte as 14 emendas identificadas e visualize suas 307 Notas de Empenho.</p></div><span class="status">2021–2025 · Consulta interativa</span></div>
- <div class="notice"><strong>Nota metodológica:</strong> o saldo de restos a pagar corresponde ao <strong>item 53</strong> da base. Para o intervalo completo, é exibido o <strong>saldo de 2025</strong>, não a soma dos cinco saldos. A liquidação de 2022 está indisponível (n/d). Pagamentos incluem restos a pagar de anos anteriores.</div>
+ <div class="notice"><strong>Nota metodológica:</strong> os saldos anuais de restos a pagar (item 53 da base) <strong>não são somados entre exercícios</strong>. Para o período completo de 2021–2025, os relógios apresentam o saldo em 31/12/2025 <strong>vinculado às NEs emitidas nesse recorte</strong>: RP6, <strong>R$ 27.307,31</strong> (Tabela 8); RP7, <strong>R$ 36.394.396,60</strong> (Tabela 9). Na RP7, foram incorporados R$ 27.601.984,83 relativos às NEs emitidas em 2025 ainda não pagas. A tabela anual preserva o item 53 bruto da fonte. A liquidação de 2022 está indisponível (n/d). Pagamentos podem incluir restos a pagar de exercícios anteriores.</div>
  <section class="panel filter-panel" aria-label="Filtros da consulta"><div class="panel-head"><div><h3>Selecione o recorte</h3><p class="subtle">Ao alterar o exercício ou a modalidade, os cinco indicadores, o gráfico e a tabela serão atualizados.</p></div><button type="button" class="secondary-btn" id="clearFilters">Limpar filtros</button></div>
   <div class="filter-grid"><div><label for="filtroAno">Exercício</label><select id="filtroAno"><option value="todos">Todos · 2021–2025</option><option value="2021">2021</option><option value="2022">2022</option><option value="2023">2023</option><option value="2024">2024</option><option value="2025">2025</option></select></div><div><label for="filtroRP">Modalidade da emenda</label><select id="filtroRP"><option value="todas">Todas as modalidades</option><option value="RP6">RP6 · Emendas individuais</option><option value="RP7">RP7 · Emendas de bancada</option></select></div><div class="filter-search"><label for="buscaEmenda">Buscar emenda na tabela</label><input id="buscaEmenda" type="search" placeholder="Autor, código da emenda ou objeto..."><small>Esta busca restringe os registros e o download, sem alterar os indicadores consolidados.</small></div></div>
  </section>
@@ -536,12 +539,38 @@ function groupedYears(rows){
 }
 function renderMeter(item, yearText){
  const progress = item.ratio===null ? (item.value===null||item.value===0 ? 0:70):Math.min(100,Math.max(0,item.ratio));
- const numeric=item.value===null?'n/d':shortMoney(item.value);
+ const numeric=item.value===null?'n/d':(item.displayValue || shortMoney(item.value));
  const tag=item.value===null?'Indisponível':item.tag;
  return `<article class="kpi" style="--accent:${item.color};--progress:${progress.toFixed(3)}">
  <h3>${esc(item.title)}</h3><span class="micro">${esc(item.description)}</span>
  <svg class="gauge" viewBox="0 0 240 150" role="img" aria-label="${esc(item.title+': '+(item.value===null?'não disponível':real(item.value)))}"><path class="track" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100"/><path class="value-arc" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100"/><text class="gauge-money" x="120" y="86">${esc(numeric)}</text><text class="gauge-cap" x="120" y="111">${esc(yearText)}</text></svg>
  <p class="subtext">${item.value===null?'Dado não disponibilizado':esc(real(item.value))}</p><span class="pill">${esc(tag)}</span></article>`;
+}
+// Saldo em 31/12/2025 vinculado à coorte de NEs emitidas entre 2021 e 2025.
+// RP6: item 53 do exercício 2025 (R$ 46.638,68), menos saldo das NEs
+// de 2019 (R$ 4.100,00) e 2020 (R$ 15.231,37). Tabela 8: R$ 27.307,31.
+// RP7: item 53 de 2025 (R$ 8.792.411,77), referente às NEs até 2024,
+// MAIS saldo ainda não pago das NEs emitidas em 2025:
+// empenhado 2025 RP7 (R$ 51.847.567,00) MENOS pagamento próprio 2025
+// (R$ 24.245.582,17) = R$ 27.601.984,83. Tabela 9: R$ 36.394.396,60.
+// Fonte: Base3 UFES, abas RP6 vs RP7 e RAP ORIGEM; Tabelas 8 e 9 dissertação.
+// Apenas o medidor do período COMPLETO utiliza o saldo de coorte. Saldos
+// da tabela anual e aba exportada Série anual permanecem brutos (item 53).
+const saldoAnterior2021Rp6 = 19331.37;
+const saldoNovo2025Rp7 = 27601984.83;
+function saldoConsulta(rows, ano, rp){
+  const last=ano==='todos'?2025:Number(ano);
+  const bruto=sumMoney(rows.filter(r=>r.ano===last),'rp_saldo');
+  const especial=ano==='todos';
+  const value=especial
+    ? Math.round((bruto+(rp==='RP7'||rp==='todas'?saldoNovo2025Rp7:0)
+                   -(rp==='RP6'||rp==='todas'?saldoAnterior2021Rp6:0))*100)/100
+    : bruto;
+  const detalhes= !especial ? `Item 53: estoque do ano ${last}; saldos anuais não são somáveis`
+    : rp==='RP6' ? `RP6 2021–2025: item 53 bruto (${real(bruto)}) menos ${real(saldoAnterior2021Rp6)} de NEs 2019–2020; saldo ${real(value)} (Tabela 8)`
+    : rp==='RP7' ? `RP7 2021–2025: item 53 de 2025 (${real(bruto)}) mais ${real(saldoNovo2025Rp7)} não pagos das NEs emitidas em 2025; saldo ${real(value)} (Tabela 9)`
+    : `RP6 + RP7 2021–2025: item 53 bruto (${real(bruto)}) mais ${real(saldoNovo2025Rp7)} de NEs RP7 emitidas em 2025, menos ${real(saldoAnterior2021Rp6)} de NEs RP6 anteriores a 2021; saldo ${real(value)}`;
+  return {value,bruto,especial,ano:last,detalhes};
 }
 function renderConsulta(){
  const rows=consultRows(), years=groupedYears(rows), y=$('filtroAno').value, rp=$('filtroRP').value;
@@ -551,17 +580,17 @@ function renderConsulta(){
  const missing=rows.some(r=>r.liquidacao===null);
  const liquid=rows.every(r=>r.liquidacao===null)?null:sumMoney(rows,'liquidacao');
  const lastYear=y==='todos'?2025:Number(y);
- const saldo=sumMoney(rows.filter(r=>r.ano===lastYear),'rp_saldo');
+ const saldoInfo=saldoConsulta(rows,y,rp),saldo=saldoInfo.value;
  const meterArr=[
  {title:'Dotação atualizada',description:'Créditos atualizados no recorte',color:'var(--royal)',value:dot,ratio:100,tag:'Referência · 100%'},
  {title:'Empenhos realizados',description:'Compromissos orçamentários',color:'var(--green)',value:empenho,ratio:dot>0?empenho/dot*100:null,tag:dot>0?(empenho/dot*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'% da dotação':'Sem dotação neste recorte'},
  {title:'Liquidação',description:'Item 25 · cobertura da fonte',color:'#6d85b8',value:liquid,ratio:null,tag:missing?(liquid===null?'n/d · 2022':'Parcial · 2022 n/d'):'Valor do exercício'},
  {title:'Pagamentos totais',description:'Item 56 · inclui RP pagos',color:'var(--gold)',value:pay,ratio:null,tag:'Fluxo · não é taxa'},
- {title:'Restos a pagar',description:`Saldo item 53 · ${lastYear}`,color:'#916caf',value:saldo,ratio:null,tag:`Estoque em ${lastYear}`}
+ {title:'Restos a pagar',description:saldoInfo.especial?'Saldo das NEs 2021–2025 · em 31/12/2025':`Saldo item 53 · ${lastYear}`,color:'#916caf',value:saldo,displayValue:saldoInfo.especial&&rp==='RP6'?'R$ 0,03 mi':undefined,ratio:null,tag:saldoInfo.especial?'A transferir para 2026 · recorte':`Estoque em ${lastYear}`}
  ];
  $('consultGauges').innerHTML=meterArr.map(item=>renderMeter(item,scopeY)).join('');
   animateMeters($('consultGauges'));
- $('gaugeExplanation').innerHTML=`<strong>Leitura:</strong> a proporção do empenho refere-se à dotação. Os arcos de liquidação, pagamentos e restos a pagar são <strong>apenas elementos visuais</strong>, sem percentual comparativo. ${missing?'<strong>Liquidação parcial:</strong> os valores de 2022 não foram disponibilizados. ':''}O saldo de RP é o estoque de ${lastYear}; pagamentos incluem movimentos de exercícios anteriores.`;
+ $('gaugeExplanation').innerHTML=`<strong>Leitura:</strong> a proporção do empenho refere-se à dotação. Os arcos de liquidação, pagamentos e restos a pagar são <strong>apenas elementos visuais</strong>, sem percentual comparativo. ${missing?'<strong>Liquidação parcial:</strong> os valores de 2022 não foram disponibilizados. ':''}${saldoInfo.especial?`${rp==='RP6'?`<strong>RP6 2021–2025:</strong> item 53 bruto (${real(saldoInfo.bruto)}) menos ${real(saldoAnterior2021Rp6)} de NEs de 2019 e 2020 = <strong>${real(saldo)}</strong> (Tabela 8). `:rp==='RP7'?`<strong>RP7 2021–2025:</strong> item 53 de 2025 (${real(saldoInfo.bruto)}) mais ${real(saldoNovo2025Rp7)} de novas NEs de 2025 ainda não pagas = <strong>${real(saldo)}</strong> (R$ 36,39 mi, Tabela 9). `:`<strong>RP6 + RP7 2021–2025:</strong> item 53 bruto (${real(saldoInfo.bruto)}) mais ${real(saldoNovo2025Rp7)} de NEs RP7 de 2025, menos ${real(saldoAnterior2021Rp6)} de NEs RP6 anteriores a 2021 = <strong>${real(saldo)}</strong>. `}A tabela anual mantém o <strong>item 53 bruto da fonte</strong>. `:`O saldo de RP do exercício ${lastYear} reflete apenas o item 53 (estoque de NEs anteriores ao próprio ano), não necessariamente todo o saldo gerado por NEs novas desse exercício. `}Pagamentos incluem movimentos de exercícios anteriores.`;
  const selectedEmendas=consultEmendas();
  $('consultFacts').innerHTML=`<div class="consult-fact"><strong>${selectedEmendas.length}</strong> emendas visíveis na tabela</div><div class="consult-fact"><strong>${rows.reduce((a,b)=>a+b.ne,0)}</strong> Notas de Empenho novas no recorte</div><div class="consult-fact"><strong>${years.length}</strong> exercício(s)</div><div class="consult-fact"><strong>${scopeRp}</strong> modalidade(s)</div>`;
  $('countEmendas').textContent=`${selectedEmendas.length} de 14 emendas`;
@@ -640,11 +669,11 @@ function exportExcel(){
  const lis=allMissing?null:sumMoney(f,'liquidacao');
  const tabs={
  'Indicadores':{headers:[0,5],moneyCols:[1],rows:[
- ['PROTÓTIPO ACADÊMICO — EMENDAS PARLAMENTARES / UFES'],['Exercício selecionado',y==='todos'?'2021–2025':y],['Modalidade',rp==='todas'?'RP6 e RP7':rp],['Filtro textual da tabela',search||'Sem filtro'],['Fonte','Base3_Análise de Restos a Pagar_UFES_2021-2025.xlsx · RP6 vs RP7'],['Indicador','Valor (R$)','Observação'],['Dotação atualizada',dot,'Soma dos fluxos por ano de lançamento'],['Empenhos realizados',empenho,'Compromissos orçamentários'],['Liquidação',lis,hasMissing?'Cobertura parcial: 2022 não disponibilizado (n/d)':'Item 25'],['Pagamentos totais',sumMoney(f,'pagamentos'),'Item 56: inclui restos a pagar pagos de anos anteriores'],['Restos a pagar — saldo',sumMoney(f.filter(i=>i.ano===last),'rp_saldo'),`Item 53: estoque do ano ${last}; saldos anuais não são somáveis`],['Emendas visíveis (busca aplicada)',em.length],['Notas vinculadas às emendas visíveis',ns.length],['Referência temporal','Extração da base: outubro de 2026'],['Aviso','Protótipo acadêmico demonstrativo, não oficial da UFES']]},
+ ['PROTÓTIPO ACADÊMICO — EMENDAS PARLAMENTARES / UFES'],['Exercício selecionado',y==='todos'?'2021–2025':y],['Modalidade',rp==='todas'?'RP6 e RP7':rp],['Filtro textual da tabela',search||'Sem filtro'],['Fonte','Base3_Análise de Restos a Pagar_UFES_2021-2025.xlsx · RP6 vs RP7'],['Indicador','Valor (R$)','Observação'],['Dotação atualizada',dot,'Soma dos fluxos por ano de lançamento'],['Empenhos realizados',empenho,'Compromissos orçamentários'],['Liquidação',lis,hasMissing?'Cobertura parcial: 2022 não disponibilizado (n/d)':'Item 25'],['Pagamentos totais',sumMoney(f,'pagamentos'),'Item 56: inclui restos a pagar pagos de anos anteriores'],['Restos a pagar — saldo',saldoConsulta(f,y,rp).value,saldoConsulta(f,y,rp).detalhes],['Emendas visíveis (busca aplicada)',em.length],['Notas vinculadas às emendas visíveis',ns.length],['Referência temporal','Extração da base: outubro de 2026'],['Aviso','Protótipo acadêmico demonstrativo, não oficial da UFES']]},
  'Serie anual':{moneyCols:[3,4,5,6,7,8,9],rows:[['Ano lançamento','Modalidade','NEs novas','Dotação atualizada','Empenhada','Liquidada (n/d = ausente)','RP inscritos (item 50)','RP pagos (item 52)','RP a pagar saldo (item 53)','Pagamentos totais (item 56)'],...f.map(i=>[i.ano,i.rp,i.ne,i.dotacao,i.empenhos,i.liquidacao===null?'n/d':i.liquidacao,i.rp_inscritos,i.rp_pagos,i.rp_saldo,i.pagamentos])]},
  'Emendas':{moneyCols:[5,6,7,8],rows:[['Ano emenda','RP','Código emenda','Autor / descrição','NEs','Dotação atualizada','Empenhada','Liquidada*','Pagamentos (novas NEs)*'],...em.map(i=>[i.ano,i.rp,i.codigo,i.autor,i.nes,i.dotacao,i.empenhos,i.liquidacao===null?'n/d':i.liquidacao,i.pagamentos_ne])]},
  'Notas Empenho':{moneyCols:[9,10,11],rows:[['Ano NE','RP','Código emenda','Nota de Empenho','Autor','UG / unidade gestora','Natureza da despesa','PI','Objeto','Empenhado','Liquidado*','Pagamentos totais*','Aba fonte','Linha fonte'],...ns.map(i=>[i.ano,i.rp,i.codigo,i.ne,i.autor,`${i.ug} — ${i.unidade}`,i.natureza,i.pi,i.objeto,i.empenhos??'n/d',i.liquidacao??'n/d',i.pagamentos??'n/d',i.aba_fonte,i.linha_fonte])]},
- 'Leia-me':{rows:[['CRITÉRIOS DE LEITURA E RASTREABILIDADE'],['Fonte geral','Base3_Análise de Restos a Pagar_UFES_2021-2025.xlsx'],['Abas utilizadas','RP6 vs RP7; EMENDAS 14; NEs 307'],['Data da extração indicada','Outubro de 2026'],['Recorte histórico','2021 a 2025, ano de lançamento'],['RP6','Emenda parlamentar individual'],['RP7','Emenda parlamentar de bancada'],['Liquidação — item 25','Não disponibilizada na aba de 2022; n/d não equivale a zero'],['Pagamentos totais — item 56','Incluem pagamentos de NEs emitidas em anos anteriores (restos a pagar)'],['Saldo RP a pagar — item 53','Estoque anual; não deve ser somado entre exercícios'],['Série anual','Painel, por exercício e modalidade, não restrito pela busca textual'],['Emendas/Notas de Empenho','Filtros por ano/modalidade e busca textual aplicados'],['Pagamentos da aba EMENDAS 14','Vinculados às novas NEs; não se confundem com os pagamentos totais da série anual'],['Finalidade','Material demonstrativo, não oficial da UFES. Sem atualização automática.']]}
+ 'Leia-me':{rows:[['CRITÉRIOS DE LEITURA E RASTREABILIDADE'],['Fonte geral','Base3_Análise de Restos a Pagar_UFES_2021-2025.xlsx'],['Abas utilizadas','RP6 vs RP7; EMENDAS 14; NEs 307'],['Data da extração indicada','Outubro de 2026'],['Recorte histórico','2021 a 2025, ano de lançamento'],['RP6','Emenda parlamentar individual'],['RP7','Emenda parlamentar de bancada'],['Liquidação — item 25','Não disponibilizada na aba de 2022; n/d não equivale a zero'],['Pagamentos totais — item 56','Incluem pagamentos de NEs emitidas em anos anteriores (restos a pagar)'],['Saldo RP a pagar — item 53','Estoque anual, não somar entre exercícios. Medidores no período completo: RP6 = item 53 bruto menos R$ 19.331,37 de NEs anteriores a 2021 (Tabela 8); RP7 = item 53 bruto mais R$ 27.601.984,83 de NEs emitidas em 2025 ainda não pagas (Tabela 9). RP6+RP7 aplica os dois ajustes. Os registros da Série anual permanecem brutos.'],['Série anual','Painel, por exercício e modalidade, não restrito pela busca textual'],['Emendas/Notas de Empenho','Filtros por ano/modalidade e busca textual aplicados'],['Pagamentos da aba EMENDAS 14','Vinculados às novas NEs; não se confundem com os pagamentos totais da série anual'],['Finalidade','Material demonstrativo, não oficial da UFES. Sem atualização automática.']]}
  };
  const blob=makeXlsx(tabs),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=`UFES_Emendas_${y==='todos'?'2021-2025':y}_${rp==='todas'?'RP6-RP7':rp}_consulta.xlsx`;
@@ -825,7 +854,7 @@ function execAggregate(){
 }
 function execMeter(title,sub,value,ratio,accent,pill,foot){
  let v=Math.min(100,Math.max(0,ratio));
- return `<article class="kpi" style="--accent:${accent};--progress:${v.toFixed(3)}"><h3>${esc(title)}</h3><span class="micro">${esc(sub)}</span><svg class="gauge" viewBox="0 0 240 150" role="img" aria-label="${esc(title+': '+real(value))}"><path class="track" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100"/><path class="value-arc" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100"/><text x="120" y="90" class="gauge-money">${esc(shortMoney(value))}</text><text x="120" y="112" class="gauge-cap">${esc(pill)}</text></svg><p class="subtext">${esc(real(value))}</p><span class="pill">${esc(foot)}</span></article>`;
+ return `<article class="kpi" style="--accent:${accent};--progress:${v.toFixed(3)}"><h3>${esc(title)}</h3><span class="micro">${esc(sub)}</span><svg class="gauge" viewBox="0 0 240 150" role="img" aria-label="${esc(title+': '+real(value))}"><path class="track" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100"/><path class="value-arc" d="M 28 118 A 92 92 0 0 1 212 118" pathLength="100"/><text x="120" y="90" class="gauge-money">${esc(shortMoney(value))}</text><text x="120" y="112" class="gauge-cap">${esc(pill)}</text></svg><p class="subtext">${esc(real(value))}</p><span class="pill${foot.startsWith('Inclui R$ ') ? ' exec-rap-pre-recorte-note' : ''}">${esc(foot)}</span></article>`;
 }
 function execMicroCard(title,value,note){return `<article class="exec-micro-card"><span class="exec-micro-title">${esc(title)}</span><strong>${esc(value)}</strong><small>${esc(note)}</small></article>`;}
 function execYearly(a){
@@ -841,7 +870,18 @@ function renderExecucao(){
  $('execScope').textContent=`Exercício: ${period} · Modalidade: ${mod} · Programação: ${code==='todas'?'todas as emendas':code}`;
  $('execGaugeSub').textContent=a.individual?'Valores individualizados das novas NEs da programação selecionada.':'Valores agregados por exercício e modalidade.';
  const ceiling=Math.max(1,a.dot,a.emp,a.pay);
- $('execGauges').innerHTML=[execMeter('Dotação atualizada','Créditos do recorte',a.dot,100*a.dot/ceiling,'var(--royal)',period,'Base orçamentária'),execMeter('Empenhos realizados','Compromissos registrados',a.emp,100*a.emp/ceiling,'var(--green)',period,'Valor empenhado'),execMeter(a.individual?'Pagamentos das NEs':'Pagamentos realizados',a.individual?'Vinculados à emenda selecionada':'Fluxo financeiro total, inclui RPs',a.pay,100*a.pay/ceiling,'var(--gold)',period,a.individual?'NEs da programação':'Inclui restos a pagar')].join('');
+ // RP6: valores de NEs de 2019–2020 pagos no período 2021–2025 (R$ 1.566.427,23).
+ // RP7: R$ 280.543,49 de uma NE de 2018, pagos em 2022 (ano do lançamento).
+ // Fonte: Base3 UFES, aba MOVIMENTOS RAP (NE 153046152252018NE803388),
+ // e RP6 vs RP7; Tabelas 8 e 9 da dissertação. Não subtrair no total bruto do indicador:
+ // esta é uma indicação metodológica, não uma redefinição do fluxo financeiro.
+ const isRP6FullPeriod=!a.individual && rp==='RP6' && y==='todos';
+ const isRP7FullPeriod=!a.individual && rp==='RP7' && y==='todos';
+ const paymentPill=a.individual?'NEs da programação'
+   :isRP6FullPeriod?'Inclui R$ 1.566.427,23 de Restos a Pagar Pagos de anos anteriores ao recorte 2021 - 2025'
+   :isRP7FullPeriod?'Inclui R$ 280.543,49 de Restos a Pagar Pagos de anos anteriores ao recorte 2021 - 2025'
+   :'Inclui restos a pagar';
+ $('execGauges').innerHTML=[execMeter('Dotação atualizada','Créditos do recorte',a.dot,100*a.dot/ceiling,'var(--royal)',period,'Base orçamentária'),execMeter('Empenhos realizados','Compromissos registrados',a.emp,100*a.emp/ceiling,'var(--green)',period,'Valor empenhado'),execMeter(a.individual?'Pagamentos das NEs':'Pagamentos realizados',a.individual?'Vinculados à emenda selecionada':'Fluxo financeiro total, inclui RPs',a.pay,100*a.pay/ceiling,'var(--gold)',period,paymentPill)].join('');
  $('execGaugeNote').innerHTML=a.individual?'<strong>Emenda individual:</strong> pagamentos relacionados às NEs novas dessa programação na base EMENDAS 14; não são equivalentes aos pagamentos acumulados até 2025 da análise de aderência. Os arcos são escalas visuais, não taxas.':'<strong>Conjunto por ano/RP:</strong> os pagamentos totais incluem restos a pagar de NEs anteriores. Cada arco corresponde à proporção do maior valor mostrado nos três medidores e <strong>não indica taxa de execução</strong>.';
  $('execEmendaCount').textContent=selected.length;
  $('execNECount').textContent=selected.reduce((s,e)=>s+e.nes,0);
